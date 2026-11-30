@@ -6,11 +6,11 @@ App Flutter do controle de gastos, cliente da API `expense-tracker-api`
 
 ## Onde estamos
 
-*Atualizado em 20/10/2026.*
+*Atualizado em 30/11/2026.*
 
-Flutter 3.47.1 · Dart 3.13.1 · **714 testes verdes e 11 pulados, nenhum
-vermelho** · `flutter analyze` com **1 aviso** (`_createTag` não referenciado —
-veja "O que falta").
+Flutter 3.50.1 · Dart 3.14.0 · **754 testes verdes e 11 pulados, nenhum
+vermelho** · `flutter analyze` **limpo**. Desde 30/11 o Material vem do pacote
+`material_ui`, e não mais do SDK — ver "Flutter e Material", em Armadilhas.
 
 | Fase | Status |
 |---|---|
@@ -25,7 +25,8 @@ veja "O que falta").
 
 O app entra pelo Google (Firebase Auth) antes de qualquer tela; a home mostra o
 resumo do mês; ganhos, gastos, cartões e tags têm CRUD completo com reajuste,
-correção e encerramento; parcelado tem reparcelamento e quitação; o dashboard
+correção e encerramento; parcelado tem reparcelamento e quitação; a tag pode ter
+limite de gasto mensal, comparado na lista com o gasto do mês; o dashboard
 mostra o mês em sete cards, no lugar da projeção. **O ID token é a única credencial que o app
 manda** — a `x-api-key` saiu em 31/08 (decisão 5).
 
@@ -532,8 +533,9 @@ sumiriam de vista se ficassem penduradas numa tarefa concluída.
 ### Tags — limite de gasto por categoria
 
 Pedido dele em 25/10/2026, como **ajuste na feature de tags**. As perguntas
-foram respondidas em 27/10/2026, e o trabalho corre na branch
-`feat/tag-spending-limit`, no app e na API.
+foram respondidas em 27/10/2026. A API está na `master` desde o `bd9f975`, e o
+app entrou em `dev` e `master` em 30/11/2026 (`b27db53`), com a branch
+`feat/tag-spending-limit` apagada. **Falta o aviso ao salvar um gasto.**
 
 O que ele pediu:
 
@@ -568,9 +570,8 @@ nova a inventar, só a mesma soma exposta em outra rota.
 
 #### O que muda na API
 
-TAG-18 a TAG-21, migration `013`. Feito em 27/10/2026 na branch, com os testes
-verdes, e ainda **sem commit e sem deploy**. As regras estão em
-`docs/specs/06-tags.md`.
+TAG-18 a TAG-21, migration `013`. Feito em 27/10/2026 e na `master` da API
+desde o `bd9f975`. As regras estão em `docs/specs/06-tags.md`.
 
 - [x] Colunas `spending_limit_cents` (`CHECK > 0`) e `spending_alert_percent`
       (`CHECK` entre 1 e 99) em `tags`, as duas anuláveis. Sem limite, não há
@@ -584,31 +585,37 @@ verdes, e ainda **sem commit e sem deploy**. As regras estão em
       `spentCents` vem `null`, e é assim que o formulário de gasto continua
       listando as tags. `POST /tags` e `POST /tags/:id` aceitam o mesmo `?month`,
       para a linha ser inserida ou trocada sem recarregar.
-- [ ] Rodar a `013` contra um Postgres de verdade antes do deploy. A migration
-      só foi conferida pelos testes em memória.
+- [ ] Conferir que a `013` rodou no Postgres de produção. Ela só foi conferida
+      pelos testes em memória, e o `bd9f975` já está na `master`, que é o que
+      dispara o deploy.
 
 #### O que muda no app
 
-- [ ] `TagModel` ganha `spendingLimitCents` (`int?`), `spendingAlertPercent`
+Seis dos sete itens entraram em `dev` e `master` em 30/11/2026, no `b27db53`.
+A conta do limite mora no `TagLimitUtils` (`status` e `progress`), e não no
+model.
+
+- [x] `TagModel` ganha `spendingLimitCents` (`int?`), `spendingAlertPercent`
       (`int?`) e `spentCents` (`int?`). Quanto falta, o percentual atingido e
       se passou do limite ficam fora do model (regra dos models).
-- [ ] O `TagRepository.list` ganha `{String? month}`: a lista de tags manda o
+- [x] O `TagRepository.list` ganha `{String? month}`: a lista de tags manda o
       mês, e o formulário de gasto não.
-- [ ] O `TagListController` se inscreve no `SelectedMonthService`, e a tela de
+- [x] O `TagListController` se inscreve no `SelectedMonthService`, e a tela de
       tags ganha o `MonthSelectorWidget`.
-- [ ] O diálogo de criar e editar ganha um interruptor "Definir limite", que
+- [x] O diálogo de criar e editar ganha um interruptor "Definir limite", que
       abre o `MoneyFieldWidget` e o campo "Avisar a partir de (%)", que já
       começa em 80. Tudo fica dentro do `FormGroup` do controller.
-- [ ] A `TagTile` de uma tag com limite troca "N lançamentos" por "R$ 320 de
+- [x] A `TagTile` de uma tag com limite troca "N lançamentos" por "R$ 320 de
       R$ 500" e mostra uma barra na cor da tag. A partir do percentual, a barra
-      fica com o `warning` do `AppTheme`; acima do limite, com o `error`. Tag sem
-      limite continua como está.
+      fica com o `warning` do `AppTheme`; no limite ou acima dele, com o
+      `error`. Tag sem limite continua como está.
 - [ ] No cadastro de gasto, o Salvar confere a tag escolhida. Se ela tem limite,
       o controller busca `GET /tags?month=` na competência derivada do
       formulário e soma o que o gasto acrescenta naquele mês: o valor por mês no
       fixo, a primeira parcela no parcelado. Se a soma chega ao alerta ou passa
-      do limite, a tela pede confirmação antes de criar.
-- [ ] Criar e editar tag continuam reescrevendo a lista a partir do `Loaded`,
+      do limite, a tela pede confirmação antes de criar. É o que falta da
+      feature, e o `TagLimitUtils.status` já faz a conta.
+- [x] Criar e editar tag continuam reescrevendo a lista a partir do `Loaded`,
       sem voltar à rede.
 
 #### Fica para depois
@@ -639,12 +646,10 @@ verdes, e ainda **sem commit e sem deploy**. As regras estão em
       Enquanto estiver assim, `--dart-define-from-file=env/dev.json` é lido e
       ignorado: `flutter run` em casa fala com a **VPS de produção**. Se foi
       para testar no aparelho, é descomentar a linha ao voltar.
-- [ ] **O botão "nova categoria" está comentado** no formulário de gasto
-      (`expense_form_page.dart:195`), e é ele o único aviso do `analyze`
-      (`_createTag`, declarado na 591):
-      `_createTag` existe, tem teste de controller passando e **não tem como ser
-      chamado pela tela**. Ou o botão volta, ou a função sai — hoje "criar tag
-      sem sair do formulário" está no código e não no app.
+- [x] ~~**O botão "nova categoria" está comentado**~~ — **resolvido em
+      27/10/2026**, na revisão de gastos: o botão voltou ao formulário
+      (`expense_form_page.dart:168`), abre o diálogo de tags e já seleciona a
+      tag criada, com teste de tela. Com ele saiu o único aviso do `analyze`.
 - [ ] **A home recarrega a cada volta, mesmo sem mudança.** O `routeObserver`
       chama `refresh()` no `didPopNext`, e isso são cinco requisições toda vez
       que você volta do menu — mesmo tendo só olhado. A alternativa desenhada
@@ -652,9 +657,10 @@ verdes, e ainda **sem commit e sem deploy**. As regras estão em
       interceptor do Dio (todo método que não seja `GET` incrementa), a home
       guardando o valor de quando carregou e comparando no retorno. Deixado
       para quando o custo incomodar.
-- [ ] **Três comentários citam "Fase 10" para offline-first** (`app.dart`,
-      `selected_month_service.dart`, `theme_controller.dart`). Offline-first é
-      a **11**; a 10 é notificações.
+- [ ] **Dois comentários citam "Fase 10" para offline-first** (`app.dart:42` e
+      `theme_controller.dart:9`). Offline-first é a **11**; a 10 é notificações.
+      O do `selected_month_service.dart` já saiu, e o de `app_routes.dart` fala
+      de notificação, então está certo.
 - [ ] **Trocar o FAB da home pelo `flutter_expandable_fab` 3.0.0.** Hoje o menu
       é feito à mão em `home_fab.dart` (144 linhas): `AnimationController`,
       `CurvedAnimation` e um `didUpdateWidget` que segue o `expanded` vindo de
@@ -694,13 +700,13 @@ A tela que hospeda as duas primeiras é a **Fase 13**, o perfil da conta.
   repositório fake e seguiram verdes com o `ApiClient` quebrado. Quem guarda essa
   fronteira é `api_client_test.dart`, com `HttpClientAdapter` trocado — método
   novo no client entra com caso novo no grupo `devolve o Response do Dio`.
-- **O `dispose` de produção quase não é exercitado.** Sobrou um: o
-  `ExpenseListController` é `registerFactory` no `test_injector` e
-  `registerLazySingleton` com `dispose:` em produção, então o caminho real fica
-  sem prova. Os outros seis foram alinhados — home, tags, dashboard, lista de
-  cartões, fatura e, desde 07/10, o `IncomeController` —, e não por gosto: a página que chama
-  `resetLazySingleton` no `dispose` **derruba o teste** se o registro for
-  `factory`. Foi o que aconteceu com a fatura do cartão, em 30/09.
+- ~~**O `dispose` de produção quase não é exercitado.**~~ **Fechado em
+  27/10/2026**: o `ExpenseListController`, o último registrado como `factory` no
+  `test_injector`, deixou de existir quando os controllers de gasto viraram o
+  `ExpenseController` — `lazySingleton` com `dispose:` nos dois lados, liberado
+  pela lista no `dispose` da página. A regra continua valendo: a página que
+  chama `resetLazySingleton` no `dispose` **derruba o teste** se o registro for
+  `factory`, como aconteceu com a fatura do cartão em 30/09.
 - **O rateio de parcelas não é testado aqui**, de propósito: está coberto no
   backend, exaustivamente. Reimplementar duplicaria conhecimento.
 
@@ -742,14 +748,14 @@ disse o que incomoda: **perguntar antes de mexer**.
       `SignalBuilder` (`credit_card_list_page.dart:63`), como no dashboard. A
       revisão do `CreditCardModel`, que ia junto por ser da mesma feature, saiu
       no mesmo dia.
-- [ ] **`ExpenseListController` nunca é liberado**, então o `effect` do mês
-      segue vivo e buscando com a tela fechada.
-- [ ] **`requestId` e `silent` em três controllers antigos** — `home`,
-      `expense_list` e `expense_detail`. A regra nova proíbe os dois; alinhar ao
-      mexer. O `credit_card_expenses` saiu da lista na revisão de setembro, e
-      `income_list` e `income_detail` deixaram de existir em 07/10, quando
-      viraram o `IncomeController`. **`.claude/rules/controllers.md` ainda diz
-      seis.**
+- [x] ~~**`ExpenseListController` nunca é liberado**~~ — **deixou de existir em
+      27/10/2026**. O `ExpenseController`, que ficou no lugar, é liberado pela
+      lista de gastos no `dispose` da página (`expense_list_page.dart:45`).
+- [ ] **`requestId` e `silent` no `home`**, o último controller antigo. A regra
+      nova proíbe os dois; alinhar ao mexer. O `credit_card_expenses` saiu da
+      lista na revisão de setembro, `income_list` e `income_detail` em 07/10, e
+      `expense_list` e `expense_detail` em 27/10, quando viraram o
+      `ExpenseController`. **`.claude/rules/controllers.md` ainda diz seis.**
 - [x] ~~**`ExpenseModel` e `IncomeModel` fora da regra dos models**~~ —
       **feito em 07/10/2026**. Os dois têm só atributos, `fromJson` e
       `toString`; as contas foram para quem usa e para os utils.
@@ -771,24 +777,26 @@ disse o que incomoda: **perguntar antes de mexer**.
 
 ## Refatoração
 
-Situação por feature, conferida contra o código em **05/09/2026** e revista em
-**20/10/2026** — ganhos, `core`, `data`, projeção e fixtures. O detalhe de cada
+Situação por feature, conferida contra o código em **05/09/2026**, revista em
+**20/10/2026** — ganhos, `core`, `data`, projeção e fixtures — e de novo em
+**30/11/2026**, só nas linhas de `tags`, `core`, `expenses` e `test/fixtures`.
+O detalhe de cada
 item — e a lista de repetições que estão lá **de propósito** — fica em
 [`REFATORACAO.md`](REFATORACAO.md).
 
 | Feature | Status | O que ainda pesa |
 |---|---|---|
-| `tags` | ✅ **refatorado** | Nada. A tela caiu de 359 para 172 linhas, com `TagTile` e o diálogo de criação extraídos |
+| `tags` | ✅ **refatorado** | Nada. A tela caiu de 359 para 172 linhas, com `TagTile` e o diálogo de criação extraídos; o limite de gasto de 30/11 a levou para 184, com o seletor de mês |
 | `core` (DI) | ✅ **refatorado** | `injector.dart` virou 79 linhas (hoje 57) com um `part` por camada (rede, repositórios, controllers, services) |
-| `core` (resto) | 🟡 parcial | `ViewStateBuilder` não existe — o `switch` de `Loading`/`Failed`/`Loaded` está em **7 telas** — pela mesma contagem, eram 9 em 01/09; saíram a projeção e o detalhe de ganho —, e segue o item de maior retorno do app. O resto encolheu com a revisão de ganhos: `RaceGuard` em **3 controllers** (eram 8), `applyFailure` em **4 cópias**, todas de gastos (eram 8), e `openAndReload` só na lista de gastos (eram 4). O `ActionCard` virou `ActionCardWidget`, mas em `incomes/widgets/` — o detalhe de gasto segue com o `_ActionCard` dele. Faltam também `app_router.dart` (300) por feature e tirar `Patch` e `TextOrderUtils`, deprecated desde outubro |
+| `core` (resto) | 🟡 parcial | `ViewStateBuilder` não existe — o `switch` de `Loading`/`Failed`/`Loaded` segue em **7 telas** (eram 9 em 01/09), e é o item de maior retorno do app. `RaceGuard`, `applyFailure` e `openAndReload` **saíram de vez** com a revisão de gastos de 27/10 (em 20/10 eram 3, 4 e 1), e o `Patch` saiu junto. O `ActionCardWidget` serve ganhos e gastos desde 27/10, mas mora em `incomes/widgets/` — candidato a `core/shared/widgets/`. Faltam `app_router.dart` (283) por feature e tirar o `TextOrderUtils`, deprecated desde outubro |
 | `auth` | 🟡 parcial | A parte com regra já saiu do router: `rotaParaEstado` em `auth_gate.dart` (48 linhas, 14 testes). O que sobra é tela — `login_page` 209, `auth_repository` 225 |
-| `expenses` | ⬜ pendente | **Os dois maiores arquivos do app**, e crescendo: `expense_form_page` (629, era 548 em 05/09) e `expense_form_controller` (733, era 527), que fazem cadastro fixo, cadastro parcelado e edição num só lugar. `expense_detail_page` (445) mistura escolha de ação por tipo com layout |
+| `expenses` | 🟡 parcial (27/10) | **Um controller só**: os de gasto viraram o `ExpenseController` (559), com o formulário no padrão do cartão, e o detalhe recebe o gasto da lista e caiu de 445 para **225**. Os quatro diálogos giram no botão, como em ganhos. O que ainda pesa: `expense_form_page` (546, era 629) e o próprio `ExpenseController`, que fazem cadastro fixo, cadastro parcelado e edição num só lugar |
 | `home` | ⬜ pendente | `home_page.dart` **cresceu para 379** (eram 297 em 01/09) e ainda carrega o `_SummaryContent` inteiro — é conteúdo, não estrutura de tela |
 | `incomes` | ✅ **refatorado** (20/10) | Nada. **Um controller só** (07/10): os três viraram o `IncomeController` (231), e toda mutação reescreve a lista com o que a API devolve (GAN-11, GAN-12). O detalhe caiu de 274 para **143**, com `IncomeDetailCardWidget` e `ActionCardWidget` em `widgets/`, e os quatro diálogos giram no botão até a operação voltar. O formulário segue validando o grupo inteiro, e aqui isso não trava nada: todo campo vale para todo ganho |
 | `credit_cards` | ✅ **refatorado** (06/10) | Nada. **Um controller só (04/09):** o `CreditCardFormController` deixou de existir e virou o lado de formulário do `CreditCardController` (187). O diff do CAR-08 saiu junto — a edição manda o cartão inteiro, e o `Patch<T>` não é mais usado aqui. O `CreditCardExpensesController` caiu de 3 buscas para 1 e de record para model: **72 linhas**, e a tela dele de 254 para **197**, com o card da fatura (118) e o aviso de vazio (35) em `widgets/`. O `ExpenseTile`, revisto por ele em 06/10, caiu de 315 para **189** (hoje 204) |
 | `projection` | — **removida** (11/09) | A feature inteira saiu com a A13, quando o dashboard tomou o lugar dela. Não há o que refatorar |
 | `data` | 🟡 parcial | **Fora da regra dos models** (`.claude/rules/models.md`, 11/09) — a varredura, revista em 20/10, está logo abaixo: **5 dos 22** models têm membro derivado, um cada, e 6 não têm `toString` (eram 10, 27 e 10 em 13/09). `ExpenseModel` e `IncomeModel`, que concentravam a dívida, saíram da lista em 07/10. **Adiado por decisão dele**, alinhar só ao mexer. Continua valendo o `ExpenseModel` (83) acumulando os dois tipos de gasto, e o `fromJson` manual em 12 models |
-| `test/fixtures` | ⬜ pendente | `mocks.dart` foi de 566 (25/08) para **874** e `test_injector.dart` de 207 para **351** — o segundo encolheu um pouco com os três controllers de ganho virando um. Dividir por feature e manter um arquivo que reexporta |
+| `test/fixtures` | ⬜ pendente | `mocks.dart` foi de 566 (25/08) para **878** e `test_injector.dart` de 207 para **340** — o segundo encolheu com os controllers de ganho e os de gasto virando um cada. Dividir por feature e manter um arquivo que reexporta |
 | `notifications` | — | Só o estado vazio. Vira código de verdade com a Etapa 8 do backend; nada a refatorar antes |
 
 ### Models fora da regra (varredura de 13/09/2026, revista em 20/10)
@@ -859,7 +867,8 @@ do `fromJson`, e por isso não conta — desserialização é permitida.
 | `dio` | ^5.11.0 | HTTP: baseUrl, timeouts, interceptors |
 | `multiple_result` | ^5.3.0 | `Result<Sucesso, Falha>` — erro como retorno, não exceção |
 | `get_it` | ^9.2.1 | Service locator: Dio, ApiClient, repositórios, controllers |
-| `go_router` | ^17.5.0 | Navegação declarativa por rota nomeada + deep link |
+| `go_router` | ^18.1.4 | Navegação declarativa por rota nomeada + deep link. A 18 já depende do `material_ui` |
+| `material_ui` | ^1.11.1 | O Material, que o SDK depreciou no Flutter 3.47. Traz o `cupertino_ui` junto |
 | `signals` | ^7.1.0 | Estado reativo: `signal` no controller, `SignalBuilder` na view |
 | `reactive_forms` | 18.2.2 | Campo, validação e erro como estado, não como widget |
 | `pretty_dio_logger` | ^1.4.0 | Log de requisição em debug, só quando `AppConfig.logHttp` |
@@ -1382,6 +1391,24 @@ volta para o login sem deixar sessão de pé.
 
 ### Flutter e Material
 
+- **Desde 30/11 o Material vem do `material_ui`, e ele é uma cópia, não um
+  apelido.** `InputDecoration`, `Theme` e `Material` do pacote não são os do
+  `package:flutter/material.dart`, que o Flutter 3.47 depreciou. O
+  `reactive_forms` (18.2.2) ainda usa o do SDK, então:
+  - quem passa decoração ou item para um campo dele usa o import `legacy`
+    (`InputDecoration`, `OutlineInputBorder`, `DropdownMenuItem`);
+  - o app e os testes que montam formulário passam pelo
+    `LegacyMaterialBridgeWidget`, no `builder` do `MaterialApp`. Só a
+    `MaterialUiCompatibilityBridge` não basta: sem um `Material` antigo como
+    ancestral, o `TextField` do pacote quebra com "No Material widget found";
+  - finder de teste procura `legacy.TextField` e
+    `legacy.DropdownButtonFormField`, porque com o tipo do `material_ui` acha
+    zero;
+  - a ponte só repassa `colorScheme`, `textTheme`, `visualDensity` e
+    `platform`, então o `InputDecorationTheme` do `AppTheme` não chega aos
+    campos antigos.
+
+  Quando o `reactive_forms` migrar, saem a ponte e os imports `legacy`.
 - **`AnimatedSwitcher` sem chave não anima nada**, nem entre tipos diferentes de
   widget, e a transição some **em silêncio**. Chavear pelo tipo também engana:
   `Loading` e `Failed` renderizam os dois um `Center`. Quem sabe que o estado
@@ -1449,6 +1476,7 @@ volta para o login sem deixar sessão de pé.
 | 4 | **Backend hospedado** em `https://secontroleai.com.br`, VPS do Google Cloud com Caddy e HTTPS automático. O Docker local segue sendo o ambiente de desenvolvimento | 21/08 |
 | 5 | **A `API_KEY` sai dos dois lados.** O que decidiu não foi a redundância: num cliente distribuído a chave fica em texto no APK, e `strings -a` a encontra. Era uma string só, igual em todos os aparelhos, sem validade e sem dizer quem era | 31/08 |
 | 6 | **O app é aberto.** Quem quiser entra com a conta Google — sem allowlist, convite ou aprovação. A defesa deixa de ser impedir e passa a ser observar e limitar: rate limit por IP e por `uid`, aviso de conta nova, e backup do Postgres muda de natureza | 31/08 |
+| 7 | **O Material vem do `material_ui` já, com ponte.** No Flutter 3.50 o `package:flutter/material.dart` só está depreciado, e esperar o `reactive_forms` migrar era a outra opção. Ficou a migração, com o `LegacyMaterialBridgeWidget` até lá | 30/11 |
 
 **A Apple ficou fora** do login: exige anuidade paga e, sem build de iOS, não
 alcançaria ninguém que o Google já não alcance. Volta quando houver App Store,
