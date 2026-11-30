@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show InputDecoration, OutlineInputBorder, DropdownMenuItem;
+import 'package:material_ui/material_ui.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:se_controle_ai/core/shared/widgets/custom_button_default_widget.dart';
 import 'package:se_controle_ai/core/shared/widgets/text_field_custom_widget.dart';
@@ -142,13 +146,13 @@ class const _ExpenseForm({
                         ValidationMessage.required: (_) =>
                             'Escolha a categoria.',
                       },
-                      decoration: const InputDecoration(
+                      decoration: legacy.InputDecoration(
                         labelText: 'Categoria',
-                        border: OutlineInputBorder(),
+                        border: legacy.OutlineInputBorder(),
                       ),
                       items: [
                         for (final tag in tags)
-                          DropdownMenuItem(
+                          legacy.DropdownMenuItem(
                             value: tag.id,
                             child: _TagChipLabel(tag: tag),
                           ),
@@ -177,10 +181,10 @@ class const _ExpenseForm({
             keyboardType: .multiline,
             minLines: 2,
             maxLines: 4,
-            decoration: const InputDecoration(
+            decoration: const legacy.InputDecoration(
               labelText: 'Observação (opcional)',
               hintText: 'Detalhe que o rótulo não carrega',
-              border: OutlineInputBorder(),
+              border: legacy.OutlineInputBorder(),
               alignLabelWithHint: true,
             ),
           ),
@@ -233,13 +237,16 @@ class const _ExpenseForm({
                   validationMessages: {
                     ValidationMessage.required: (_) => 'Escolha o cartão.',
                   },
-                  decoration: const InputDecoration(
+                  decoration: const legacy.InputDecoration(
                     labelText: 'Cartão',
-                    border: OutlineInputBorder(),
+                    border: legacy.OutlineInputBorder(),
                   ),
                   items: [
                     for (final card in controller.cards)
-                      DropdownMenuItem(value: card.id, child: Text(card.label)),
+                      legacy.DropdownMenuItem(
+                        value: card.id,
+                        child: Text(card.label),
+                      ),
                   ],
                 ),
               );

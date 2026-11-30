@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/core/theme/app_theme.dart';
 import 'package:se_controle_ai/core/utils/month_utils.dart';
 import 'package:se_controle_ai/data/models/tag_model.dart';
@@ -21,7 +24,12 @@ void main() {
   setUp(() => repository = setupTagTestInjector());
 
   Future<void> pump(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: TagListPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
+        home: TagListPage(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -95,7 +103,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.byKey(const ValueKey('#66BB6A')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Criar'));
@@ -122,7 +130,7 @@ void main() {
 
       expect(confirmar(tester), isNull, reason: 'nada preenchido');
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.pumpAndSettle();
       expect(confirmar(tester), isNull, reason: 'só o nome');
 
@@ -149,7 +157,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.text('Criar'));
       await tester.pumpAndSettle();
 
@@ -168,7 +176,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.byKey(const ValueKey('#42A5F5')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Criar'));
@@ -194,7 +202,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.byKey(const ValueKey('#42A5F5')));
       await tester.pumpAndSettle();
       // O visto só existe no círculo escolhido.
@@ -204,7 +212,7 @@ void main() {
       await tester.pumpAndSettle();
       await abrirDialogo(tester);
 
-      expect(find.widgetWithText(TextField, 'Mercado'), findsNothing);
+      expect(find.widgetWithText(legacy.TextField, 'Mercado'), findsNothing);
       expect(find.byIcon(Icons.check), findsNothing);
     });
 
@@ -215,7 +223,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.byKey(const ValueKey('#66BB6A')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Criar'));
@@ -233,7 +241,7 @@ void main() {
       await pump(tester);
       await abrirDialogo(tester);
 
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 
@@ -299,7 +307,10 @@ void main() {
       await abrirEdicao(tester);
 
       expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        tester
+            .widget<legacy.TextField>(find.byType(legacy.TextField))
+            .controller
+            ?.text,
         'Moradia',
       );
     });
@@ -326,7 +337,7 @@ void main() {
       await pump(tester);
       await abrirEdicao(tester);
 
-      await tester.enterText(find.byType(TextField), 'Casa');
+      await tester.enterText(find.byType(legacy.TextField), 'Casa');
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -460,7 +471,7 @@ void main() {
     ) async {
       await pump(tester);
       await abrirCriacao(tester);
-      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.enterText(find.byType(legacy.TextField), 'Mercado');
       await tester.tap(find.byKey(const ValueKey('#66BB6A')));
       await tester.pumpAndSettle();
       expect(botao(tester, 'Criar'), isNotNull);
@@ -476,13 +487,16 @@ void main() {
     testWidgets('cria com o limite e o alerta sugerido', (tester) async {
       await pump(tester);
       await abrirCriacao(tester);
-      await tester.enterText(find.widgetWithText(TextField, 'Nome'), 'Mercado');
+      await tester.enterText(
+        find.widgetWithText(legacy.TextField, 'Nome'),
+        'Mercado',
+      );
       await tester.tap(find.byKey(const ValueKey('#66BB6A')));
       await tester.tap(find.text('Definir limite'));
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Limite por mês'),
+        find.widgetWithText(legacy.TextField, 'Limite por mês'),
         '800,00',
       );
       await tester.pumpAndSettle();

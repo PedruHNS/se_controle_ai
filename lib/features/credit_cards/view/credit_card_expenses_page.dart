@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:se_controle_ai/core/shared/widgets/month_selector_widget.dart';
 import 'package:se_controle_ai/features/credit_cards/widgets/expense_empty_widget.dart';
 import 'package:se_controle_ai/features/credit_cards/widgets/invoice_card_widget.dart';

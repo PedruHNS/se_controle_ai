@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show InputDecoration, OutlineInputBorder;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
@@ -41,13 +45,13 @@ class TextFieldCustomWidget<T> extends StatelessWidget {
       textInputAction: textInputAction,
       inputFormatters: inputFormatters,
       validationMessages: validationMessages,
-      
-      decoration: InputDecoration(
+
+      decoration: legacy.InputDecoration(
         labelText: labelText,
         hintText: hintText,
         helperText: helperText,
         prefixText: prefixText,
-        border: OutlineInputBorder(),
+        border: legacy.OutlineInputBorder(),
       ),
     );
   }

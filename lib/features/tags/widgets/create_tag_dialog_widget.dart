@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show InputDecoration, OutlineInputBorder;
+import 'package:material_ui/material_ui.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
@@ -50,11 +54,11 @@ class _CreateTagDialogWidgetState extends State<CreateTagDialogWidget> {
               ReactiveTextField(
                 formControlName: 'title',
                 onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                decoration: InputDecoration(
+                decoration: legacy.InputDecoration(
                   labelText: 'Nome',
                   hintText: 'Mercado, saúde, pets',
 
-                  border: const OutlineInputBorder(),
+                  border: const legacy.OutlineInputBorder(),
                 ),
                 validationMessages: {
                   ValidationMessage.required: (_) =>

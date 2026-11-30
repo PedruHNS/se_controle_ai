@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/money_utils.dart';
 import '../../../data/models/summary_line_item_model.dart';

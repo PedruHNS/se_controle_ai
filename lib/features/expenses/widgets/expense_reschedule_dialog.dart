@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show InputDecoration, OutlineInputBorder;
+import 'package:material_ui/material_ui.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:signals/signals_flutter.dart';
 
@@ -159,9 +163,9 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
                     ValidationMessage.number: (_) => 'Só números.',
                     'backend': (error) => '$error',
                   },
-                  decoration: const InputDecoration(
+                  decoration: const legacy.InputDecoration(
                     labelText: 'Parcelas no total',
-                    border: OutlineInputBorder(),
+                    border: legacy.OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 16),

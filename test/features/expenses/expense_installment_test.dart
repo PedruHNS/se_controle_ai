@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/data/models/expense_model.dart';
 import 'package:se_controle_ai/features/expenses/controller/expense_controller.dart';
@@ -277,6 +280,7 @@ void main() {
     Future<void> pumpDetail(WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
           home: ExpenseDetailPage(
             expense: ExpenseModel.fromJson(geladeiraJson),
           ),
@@ -309,7 +313,12 @@ void main() {
     });
 
     testWidgets('o formulário troca os campos com o tipo', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ExpenseFormPage()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
+          home: ExpenseFormPage(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Valor por mês'), findsOneWidget);
@@ -327,7 +336,12 @@ void main() {
     // A conta que a pessoa faria de cabeça, feita na tela — e o aviso do
     // centavo a mais nas primeiras, que é o rateio do GPR-03.
     testWidgets('o formulário mostra quanto fica cada parcela', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ExpenseFormPage()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
+          home: ExpenseFormPage(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Parcelado'));
@@ -336,7 +350,7 @@ void main() {
       await tester.enterText(
         find.ancestor(
           of: find.text('Total da compra'),
-          matching: find.byType(TextField),
+          matching: find.byType(legacy.TextField),
         ),
         '100,00',
       );
@@ -348,6 +362,7 @@ void main() {
     testWidgets('a edição não oferece troca de tipo', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
           home: ExpenseFormPage(expense: ExpenseModel.fromJson(aluguelJson)),
         ),
       );

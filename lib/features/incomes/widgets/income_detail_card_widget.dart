@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:se_controle_ai/core/shared/widgets/amount_history_card.dart';
 import 'package:se_controle_ai/core/utils/money_utils.dart';
 import 'package:se_controle_ai/core/utils/month_utils.dart';

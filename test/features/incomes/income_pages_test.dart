@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:another_flushbar/flushbar.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/app_exception.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
 import 'package:se_controle_ai/core/utils/month_utils.dart';
@@ -33,7 +36,12 @@ void main() {
   });
 
   Future<void> pumpList(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: IncomeListPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
+        home: IncomeListPage(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -45,6 +53,7 @@ void main() {
   Future<void> pumpDetail(WidgetTester tester, {IncomeModel? income}) async {
     await tester.pumpWidget(
       MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
         navigatorKey: Globals.navigatorKey,
         home: IncomeDetailPage(
           income:
@@ -267,7 +276,7 @@ void main() {
       await tester.tap(find.text('Reajustar'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '5500');
+      await tester.enterText(find.byType(legacy.TextField), '5500');
       await tester.tap(find.widgetWithText(FilledButton, 'Reajustar'));
       await tester.pumpAndSettle();
 
@@ -292,10 +301,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Corrigir parte do valor atual — é ele que está errado.
-      final field = tester.widget<TextField>(find.byType(TextField));
+      final field = tester.widget<legacy.TextField>(
+        find.byType(legacy.TextField),
+      );
       expect(field.controller?.text, '5.000,00');
 
-      await tester.enterText(find.byType(TextField), '4800');
+      await tester.enterText(find.byType(legacy.TextField), '4800');
       await tester.tap(find.widgetWithText(FilledButton, 'Corrigir'));
       await tester.pumpAndSettle();
 
@@ -334,7 +345,7 @@ void main() {
       await tester.tap(find.text('Reajustar'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '5000');
+      await tester.enterText(find.byType(legacy.TextField), '5000');
       await tester.tap(find.widgetWithText(FilledButton, 'Reajustar'));
       await tester.pumpAndSettle();
 
@@ -397,7 +408,7 @@ void main() {
         await tester.pumpAndSettle();
         // Só o reajuste abre vazio; correção e encerramento já vêm preenchidos.
         if (action == 'Reajustar') {
-          await tester.enterText(find.byType(TextField), '5500');
+          await tester.enterText(find.byType(legacy.TextField), '5500');
         }
         await tester.tap(find.widgetWithText(FilledButton, button));
         await tester.pump();

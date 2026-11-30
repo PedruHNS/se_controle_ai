@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Cores que o `ColorScheme` do Material não tem, mas o app precisa.
 ///

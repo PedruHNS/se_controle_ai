@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/router/app_router.dart';
 import 'package:se_controle_ai/core/router/app_routes.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/data/models/credit_card_model.dart';
 import 'package:se_controle_ai/data/models/expense_model.dart';
 import 'package:se_controle_ai/data/services/navigation_service.dart';
@@ -54,7 +55,10 @@ void main() {
     // await resetInjector();
   });
 
-  Widget app() => MaterialApp.router(routerConfig: appRouter);
+  Widget app() => MaterialApp.router(
+    routerConfig: appRouter,
+    builder: LegacyMaterialBridgeWidget.builder,
+  );
 
   testWidgets('rota inicial resolve na home', (tester) async {
     await tester.pumpWidget(app());

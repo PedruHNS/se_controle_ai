@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A espera dos primeiros quadros, enquanto o Firebase diz se há sessão.
 ///

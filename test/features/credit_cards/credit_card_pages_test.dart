@@ -1,12 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/core/utils/month_utils.dart';
 import 'package:se_controle_ai/data/models/credit_card_model.dart';
@@ -28,7 +31,12 @@ void main() {
   });
 
   Future<void> pumpList(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CreditCardListPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
+        home: CreditCardListPage(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -55,7 +63,12 @@ void main() {
       _ => null,
     };
 
-    await tester.pumpWidget(MaterialApp(home: CreditCardFormPage(card: card)));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
+        home: CreditCardFormPage(card: card),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -107,7 +120,12 @@ void main() {
         mock: creditCardRepositoryMock(pendenteAte: pendente.future),
       );
 
-      await tester.pumpWidget(const MaterialApp(home: CreditCardListPage()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
+          home: CreditCardListPage(),
+        ),
+      );
       await tester.pump();
 
       // Está mesmo carregando: o esqueleto na tela é o ramo `Loading`, e o
@@ -357,7 +375,7 @@ void main() {
     ) async {
       await pumpForm(tester);
 
-      await tester.enterText(find.byType(TextField).first, 'Inter');
+      await tester.enterText(find.byType(legacy.TextField).first, 'Inter');
 
       // Fechamento: do dia 1 para o dia 2.
       await tester.tap(
@@ -371,7 +389,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Limite: o campo de dinheiro é o último TextField da tela.
-      await tester.enterText(find.byType(TextField).last, '1500,00');
+      await tester.enterText(find.byType(legacy.TextField).last, '1500,00');
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Salvar'));
@@ -468,8 +486,8 @@ void main() {
       tester,
     ) async {
       await pumpForm(tester);
-      await tester.enterText(find.byType(TextField).first, 'Inter');
-      await tester.enterText(find.byType(TextField).at(1), '9999');
+      await tester.enterText(find.byType(legacy.TextField).first, 'Inter');
+      await tester.enterText(find.byType(legacy.TextField).at(1), '9999');
       await tester.pumpAndSettle();
 
       // A tela sai e volta, como depois de cadastrar ou de desistir. A saída
@@ -492,12 +510,12 @@ void main() {
     testWidgets('três dígitos são recusados no campo', (tester) async {
       await pumpForm(tester);
 
-      await tester.enterText(find.byType(TextField).first, 'Inter');
-      await tester.enterText(find.byType(TextField).at(1), '123');
+      await tester.enterText(find.byType(legacy.TextField).first, 'Inter');
+      await tester.enterText(find.byType(legacy.TextField).at(1), '123');
       // Sair do campo é o que marca o controle como `touched`, e é o que
       // destrava a mensagem — o reactive_forms não acusa erro em campo que a
       // pessoa ainda está preenchendo.
-      await tester.tap(find.byType(TextField).first);
+      await tester.tap(find.byType(legacy.TextField).first);
       await tester.pumpAndSettle();
 
       expect(
@@ -531,7 +549,7 @@ void main() {
       );
 
       await pumpForm(tester);
-      await tester.enterText(find.byType(TextField).first, 'Inter');
+      await tester.enterText(find.byType(legacy.TextField).first, 'Inter');
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -585,7 +603,10 @@ void main() {
     ) async {
       await pumpForm(tester, id: 'id-nubank');
 
-      await tester.enterText(find.byType(TextField).first, 'Nubank roxo');
+      await tester.enterText(
+        find.byType(legacy.TextField).first,
+        'Nubank roxo',
+      );
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -601,7 +622,7 @@ void main() {
     testWidgets('apagar o limite na tela manda null (CAR-08)', (tester) async {
       await pumpForm(tester, id: 'id-nubank');
 
-      await tester.enterText(find.byType(TextField).last, '');
+      await tester.enterText(find.byType(legacy.TextField).last, '');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
@@ -621,7 +642,10 @@ void main() {
       // controller. O que este teste vigia é o **depois** do salvar.
       clearInteractions(repository);
 
-      await tester.enterText(find.byType(TextField).first, 'Nubank roxo');
+      await tester.enterText(
+        find.byType(legacy.TextField).first,
+        'Nubank roxo',
+      );
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:se_controle_ai/core/shared/widgets/custom_box_shadow_widget.dart';
 
 import '../../../core/theme/app_theme.dart';

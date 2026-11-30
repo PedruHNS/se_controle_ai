@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:another_flushbar/flushbar.dart';
 import 'package:se_controle_ai/data/services/selected_month_service.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
@@ -10,6 +12,7 @@ import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/app_exception.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/core/utils/month_utils.dart';
 import 'package:se_controle_ai/data/services/navigation_service.dart';
 import 'package:se_controle_ai/features/incomes/view/income_form_page.dart';
@@ -37,6 +40,7 @@ void main() {
   Future<void> pumpForm(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
         navigatorKey: Globals.navigatorKey,
         home: Builder(
           builder: (context) => Scaffold(
@@ -65,8 +69,10 @@ void main() {
     ),
   );
 
-  Finder fieldWithLabel(String label) =>
-      find.ancestor(of: find.text(label), matching: find.byType(TextField));
+  Finder fieldWithLabel(String label) => find.ancestor(
+    of: find.text(label),
+    matching: find.byType(legacy.TextField),
+  );
 
   bool recurringOn(WidgetTester tester) =>
       tester.widget<Switch>(find.byType(Switch)).value;
@@ -105,7 +111,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<TextField>(fieldWithLabel('Título')).controller!.text,
+      tester
+          .widget<legacy.TextField>(fieldWithLabel('Título'))
+          .controller!
+          .text,
       isEmpty,
     );
     // O switch é um signal, fora do form: o `reset` não o alcança.

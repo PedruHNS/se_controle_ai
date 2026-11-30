@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:se_controle_ai/core/shared/widgets/date_field_widget.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 
 /// Os limites do calendário são conferidos no próprio `DatePickerDialog`, e
 /// não tentando tocar num dia de fora: um dia desabilitado engole o toque em
@@ -19,13 +19,10 @@ void main() {
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
+      builder: LegacyMaterialBridgeWidget.builder,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: Scaffold(
         body: ReactiveForm(
           formGroup: form,
@@ -112,6 +109,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
         home: Scaffold(
           body: ReactiveForm(
             formGroup: form,

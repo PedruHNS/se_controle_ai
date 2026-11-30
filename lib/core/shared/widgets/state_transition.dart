@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Suaviza a troca entre carregando, erro e conteúdo.
 ///

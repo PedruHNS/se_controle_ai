@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:se_controle_ai/data/services/navigation_service.dart';
 import 'package:se_controle_ai/features/tags/widgets/create_tag_dialog_widget.dart';
 import 'package:se_controle_ai/features/tags/widgets/tag_tile_widget.dart';

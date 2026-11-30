@@ -1,13 +1,18 @@
 import 'dart:async';
 
 import 'package:another_flushbar/flushbar.dart';
-import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as legacy
+    show DropdownButtonFormField, TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
 import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/core/shared/widgets/month_field_widget.dart';
 import 'package:se_controle_ai/core/utils/iso_date_utils.dart';
@@ -57,7 +62,12 @@ void main() {
   }
 
   Future<void> pumpList(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExpenseListPage()));
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
+        home: ExpenseListPage(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -67,6 +77,7 @@ void main() {
   Future<void> pumpForm(WidgetTester tester, {ExpenseModel? expense}) async {
     await tester.pumpWidget(
       MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
         navigatorKey: Globals.navigatorKey,
         home: ExpenseFormPage(expense: expense),
       ),
@@ -79,7 +90,7 @@ void main() {
   /// Virou passo obrigatório de qualquer teste que salve: com a TAG-06 o
   /// formulário não é válido sem tag, e o submit nem chega ao repositório.
   Future<void> escolherTag(WidgetTester tester) async {
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(find.byType(legacy.DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Moradia').last);
     await tester.pumpAndSettle();
@@ -156,6 +167,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: LegacyMaterialBridgeWidget.builder,
         navigatorKey: Globals.navigatorKey,
         home: ExpenseDetailPage(
           expense: expense ?? ExpenseModel.fromJson(aluguelJson),
@@ -345,7 +357,12 @@ void main() {
         mock: expenseRepositoryMock(pendenteAte: pendente.future),
       );
 
-      await tester.pumpWidget(const MaterialApp(home: ExpenseListPage()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
+          home: ExpenseListPage(),
+        ),
+      );
       await tester.pump();
 
       expect(find.byType(SkeletonizerScope), findsWidgets);
@@ -372,7 +389,10 @@ void main() {
       expect(find.text('Cartão'), findsOneWidget);
       // Um só: o da categoria, que é obrigatória e está sempre visível. O do
       // cartão só aparece depois de escolher cartão.
-      expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+      expect(
+        find.byType(legacy.DropdownButtonFormField<String>),
+        findsOneWidget,
+      );
     });
 
     // GFX-12 na tela: o dia é o único campo de tempo do formulário, nasce em
@@ -482,7 +502,9 @@ void main() {
 
       await tester.tap(find.text('Cartão'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.tap(
+        find.byType(legacy.DropdownButtonFormField<String>).last,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nubank ••••4321').last);
       await tester.pumpAndSettle();
@@ -519,9 +541,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Dois agora: o da categoria e o do cartão que acabou de aparecer.
-      expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+      expect(
+        find.byType(legacy.DropdownButtonFormField<String>),
+        findsNWidgets(2),
+      );
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.tap(
+        find.byType(legacy.DropdownButtonFormField<String>).last,
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Nubank ••••4321'), findsWidgets);
@@ -556,11 +583,11 @@ void main() {
       await escolherTag(tester);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Descrição').first,
+        find.widgetWithText(legacy.TextField, 'Descrição').first,
         'Mercado',
       );
       await tester.enterText(
-        find.widgetWithText(TextField, 'Valor por mês').first,
+        find.widgetWithText(legacy.TextField, 'Valor por mês').first,
         '2500',
       );
       await tapSalvar(tester);
@@ -584,9 +611,9 @@ void main() {
 
       await pumpForm(tester);
 
-      await tester.enterText(find.byType(TextField).first, 'Aluguel');
+      await tester.enterText(find.byType(legacy.TextField).first, 'Aluguel');
       await escolherTag(tester);
-      await tester.enterText(find.byType(TextField).at(2), '1200,00');
+      await tester.enterText(find.byType(legacy.TextField).at(2), '1200,00');
       await tapSalvar(tester);
 
       verifyNever(() => nav.pop());
@@ -619,7 +646,10 @@ void main() {
 
       expect(find.byType(AlertDialog), findsOneWidget);
 
-      await tester.enterText(find.widgetWithText(TextField, 'Nome'), 'Mercado');
+      await tester.enterText(
+        find.widgetWithText(legacy.TextField, 'Nome'),
+        'Mercado',
+      );
       await tester.tap(find.byKey(ValueKey(Globals.pallete.first)));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Criar'));
@@ -636,7 +666,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(
         find.descendant(
-          of: find.byType(DropdownButtonFormField<String>),
+          of: find.byType(legacy.DropdownButtonFormField<String>),
           matching: find.text('Mercado'),
         ),
         findsOneWidget,
@@ -662,7 +692,9 @@ void main() {
 
       await tester.tap(find.text('Cartão'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.tap(
+        find.byType(legacy.DropdownButtonFormField<String>).last,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nubank ••••4321').last);
       await tester.pumpAndSettle();
@@ -704,7 +736,12 @@ void main() {
         mock: creditCardRepositoryMock(pendenteAte: pendente.future),
       );
 
-      await tester.pumpWidget(const MaterialApp(home: ExpenseFormPage()));
+      await tester.pumpWidget(
+        const MaterialApp(
+          builder: LegacyMaterialBridgeWidget.builder,
+          home: ExpenseFormPage(),
+        ),
+      );
       await tester.pump();
 
       expect(find.byType(SkeletonizerScope), findsWidgets);
@@ -713,7 +750,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SkeletonizerScope), findsNothing);
-      expect(find.widgetWithText(TextField, 'Descrição'), findsOneWidget);
+      expect(
+        find.widgetWithText(legacy.TextField, 'Descrição'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -809,7 +849,7 @@ void main() {
       await tester.tap(find.text('Reajustar'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, '1500,00');
+      await tester.enterText(find.byType(legacy.TextField).first, '1500,00');
       await tester.tap(find.widgetWithText(FilledButton, 'Reajustar'));
       await tester.pumpAndSettle();
 
@@ -843,7 +883,7 @@ void main() {
       await tester.tap(find.text('Reajustar'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, '1500,00');
+      await tester.enterText(find.byType(legacy.TextField).first, '1500,00');
       await tester.tap(find.widgetWithText(FilledButton, 'Reajustar'));
       await tester.pumpAndSettle();
 
@@ -863,7 +903,7 @@ void main() {
 
       await tocarAcao(tester, 'Corrigir valor');
 
-      await tester.enterText(find.byType(TextField).first, '1400,00');
+      await tester.enterText(find.byType(legacy.TextField).first, '1400,00');
       await tester.tap(find.widgetWithText(FilledButton, 'Corrigir'));
       await tester.pumpAndSettle();
 

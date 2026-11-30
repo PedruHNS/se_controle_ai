@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import 'core/di/injector.dart';
 import 'core/router/app_router.dart';
+import 'core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 
@@ -34,17 +34,16 @@ class MyApp extends StatelessWidget {
         // continuam formatadas por `MoneyUtils` e `IsoDateUtils`.
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         // O padrão é seguir o sistema; o menu lateral troca por esta sessão. A
         // escolha não sobrevive a fechar o app — guardá-la exige armazenamento
         // local, que chega na Fase 10.
         themeMode: theme.mode.value,
+        // Em volta do Navigator, então vale para toda página, diálogo e bottom
+        // sheet: é por aqui que os pacotes no Material antigo enxergam o tema.
+        builder: LegacyMaterialBridgeWidget.builder,
       ),
     );
   }

@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:se_controle_ai/core/router/app_router.dart';
 import 'package:se_controle_ai/core/router/app_routes.dart';
 import 'package:se_controle_ai/core/shared/widgets/app_drawer.dart';
+import 'package:se_controle_ai/core/shared/widgets/legacy_material_bridge_widget.dart';
 import 'package:se_controle_ai/features/credit_cards/view/credit_card_list_page.dart';
 import 'package:se_controle_ai/features/expenses/view/expense_form_page.dart';
 import 'package:se_controle_ai/features/expenses/view/expense_list_page.dart';
@@ -31,7 +32,10 @@ void main() {
   // O appRouter é global e guarda a pilha entre testes.
   tearDown(() => appRouter.go(AppRoutes.homePath));
 
-  Widget app() => MaterialApp.router(routerConfig: appRouter);
+  Widget app() => MaterialApp.router(
+    routerConfig: appRouter,
+    builder: LegacyMaterialBridgeWidget.builder,
+  );
 
   Future<void> openDrawer(WidgetTester tester) async {
     await tester.pumpWidget(app());

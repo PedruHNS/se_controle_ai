@@ -1,5 +1,5 @@
 import 'package:another_flushbar/flushbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/theme/app_theme.dart';
 
