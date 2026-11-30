@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:se_controle_ai/core/config/globals.dart';
 import 'package:se_controle_ai/core/di/injector.dart';
+import 'package:se_controle_ai/core/shared/widgets/money_field_widget.dart';
+import 'package:se_controle_ai/core/shared/widgets/text_field_custom_widget.dart';
 import 'package:se_controle_ai/data/services/navigation_service.dart';
 import 'package:se_controle_ai/features/tags/controller/tag_list_controller.dart';
 import 'package:signals/signals_hooks.dart';
@@ -80,6 +82,9 @@ class _CreateTagDialogWidgetState extends State<CreateTagDialogWidget> {
                   );
                 },
               ),
+
+              const SizedBox(height: 8),
+              _LimitFields(controller: controller),
             ],
           ),
         ),
@@ -109,6 +114,56 @@ class _CreateTagDialogWidgetState extends State<CreateTagDialogWidget> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// O limite é opcional (TAG-18): o interruptor liga e desliga os dois campos
+/// no controller, e desligado eles nem aparecem nem contam na validação.
+class _LimitFields extends StatelessWidget {
+  const _LimitFields({required this.controller});
+
+  final TagListController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final hasLimit = controller.hasLimit.value;
+
+        return Column(
+          mainAxisSize: .min,
+          children: [
+            SwitchListTile(
+              contentPadding: .zero,
+              title: const Text('Definir limite'),
+              subtitle: const Text('Teto de gasto por mês'),
+              value: hasLimit,
+              onChanged: (value) => controller.setHasLimit = value,
+            ),
+            if (hasLimit) ...[
+              const SizedBox(height: 8),
+              const MoneyFieldWidget(
+                formControlName: 'spendingLimitCents',
+                label: 'Limite por mês',
+              ),
+              const SizedBox(height: 16),
+              TextFieldCustomWidget<int>(
+                formControlName: 'spendingAlertPercent',
+                labelText: 'Avisar a partir de (%)',
+                helperText: 'Vazio, avisa só ao chegar no limite.',
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                validationMessages: {
+                  ValidationMessage.number: (_) => 'Só números.',
+                  ValidationMessage.min: (_) => 'Entre 1% e 99%.',
+                  ValidationMessage.max: (_) => 'Entre 1% e 99%.',
+                },
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

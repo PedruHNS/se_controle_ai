@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
 import 'package:se_controle_ai/core/shared/view_state.dart';
 import 'package:se_controle_ai/data/models/tag_model.dart';
+import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/features/tags/controller/tag_list_controller.dart';
 
 import '../../fixtures/mocks.dart';
@@ -20,6 +22,7 @@ void main() {
 
   late MockTagRepository repository;
   late MockNavigationService nav;
+  late SelectedMonthService month;
   late TagListController controller;
 
   /// As tags do estado carregado. Estoura se a tela não estiver em [Loaded] —
@@ -34,8 +37,13 @@ void main() {
     stubTagCreate(repository);
     stubTagDelete(repository);
     stubTagUpdate(repository);
+    month = SelectedMonthService();
 
-    controller = TagListController(repository: repository, nav: nav);
+    controller = TagListController(
+      repository: repository,
+      nav: nav,
+      selectedMonth: month,
+    );
     // O `onInit` do BaseController dispara o primeiro `GET` no construtor, e
     // ele precisa terminar antes de a criação ter uma lista onde entrar.
     await controller.refresh();
@@ -44,7 +52,10 @@ void main() {
     clearInteractions(repository);
   });
 
-  tearDown(() => controller.dispose());
+  tearDown(() {
+    controller.dispose();
+    month.dispose();
+  });
 
   /// Cria como a tela cria. A cor entra sempre: virou obrigatória (TAG-02), e
   /// sem ela o `create` sai antes de chamar o repositório.
@@ -62,7 +73,7 @@ void main() {
       carregadas().firstWhere((tag) => tag.name == 'Mercado').id,
       criadaTagId,
     );
-    verifyNever(() => repository.list());
+    verifyNever(() => repository.list(month: any(named: 'month')));
   });
 
   // A ordem é a do `compareTo`: a tag criada não fica no topo nem no fim.
@@ -175,7 +186,7 @@ void main() {
       carregadas().firstWhere((tag) => tag.name == 'moradia').usageCount,
       3,
     );
-    verifyNever(() => repository.list());
+    verifyNever(() => repository.list(month: any(named: 'month')));
   });
 
   // O formulário de gasto cria tag por este controller, e ele nasce na hora do
@@ -184,7 +195,11 @@ void main() {
   test('sem lista carregada, cria e devolve a tag', () async {
     final nuncaVolta = Completer<void>();
     stubTagList(repository, pendenteAte: nuncaVolta.future);
-    final emAberto = TagListController(repository: repository, nav: nav);
+    final emAberto = TagListController(
+      repository: repository,
+      nav: nav,
+      selectedMonth: month,
+    );
     addTearDown(emAberto.dispose);
     emAberto.form.control('title').updateValue('Mercado');
     emAberto.setColorSelected = '#66BB6A';
@@ -192,8 +207,13 @@ void main() {
     await emAberto.create();
 
     expect(emAberto.state.value, isA<Loading<List<TagModel>>>());
-    verify(() => repository.create(name: 'Mercado', color: '#66BB6A'))
-        .called(1);
+    verify(
+      () => repository.create(
+        name: 'Mercado',
+        color: '#66BB6A',
+        month: month.month.value,
+      ),
+    ).called(1);
     verify(() => nav.pop<TagModel>(any())).called(1);
   });
 
@@ -206,7 +226,7 @@ void main() {
       await controller.delete(moradia);
 
       expect(carregadas().map((tag) => tag.name), ['Outros', 'Transporte']);
-      verifyNever(() => repository.list());
+      verifyNever(() => repository.list(month: any(named: 'month')));
     });
 
     // O predicado errado — `(tag) => tag.id == tag.id`, com o parâmetro
@@ -283,7 +303,7 @@ void main() {
       expect(carregadas().map((tag) => tag.name), isNot(contains('Moradia')));
       expect(carregadas().map((tag) => tag.name), contains('Casa'));
       expect(carregadas(), hasLength(3));
-      verifyNever(() => repository.list());
+      verifyNever(() => repository.list(month: any(named: 'month')));
     });
 
     // Espelha o mesmo teste do `delete`. O `update` publicava `current.data`
@@ -337,6 +357,234 @@ void main() {
       await editar(moradia.id, nome: 'Outros');
 
       expect(carregadas().map((tag) => tag.name), contains('Moradia'));
+    });
+  });
+
+  // TAG-21: a lista é a do mês selecionado, porque o gasto de cada tag é o
+  // daquela competência.
+  group('competência', () {
+    test('busca a lista do mês selecionado', () async {
+      await controller.refresh();
+
+      verify(() => repository.list(month: month.month.value)).called(1);
+    });
+
+    test('trocar o mês busca de novo, no mês novo', () async {
+      month.goToNext();
+      await Future<void>.delayed(Duration.zero);
+
+      verify(() => repository.list(month: month.month.value)).called(1);
+    });
+
+    // Sem o cleanup do efeito, a inscrição viveria a sessão inteira, buscando
+    // com a tela fechada.
+    test('depois do dispose, trocar o mês não busca mais', () async {
+      final outroMes = SelectedMonthService();
+      addTearDown(outroMes.dispose);
+      final fechado = TagListController(
+        repository: repository,
+        nav: nav,
+        selectedMonth: outroMes,
+      );
+      await fechado.refresh();
+      fechado.dispose();
+      clearInteractions(repository);
+
+      outroMes.goToNext();
+      await Future<void>.delayed(Duration.zero);
+
+      verifyNever(() => repository.list(month: any(named: 'month')));
+    });
+
+    test('a edição manda o mês selecionado', () async {
+      controller.loadTag(TagModel.fromJson(tagListJson.first));
+
+      await controller.update(moradiaTagId);
+
+      verify(
+        () => repository.update(
+          moradiaTagId,
+          name: 'Moradia',
+          color: '#4CAF50',
+          spendingLimitCents: null,
+          spendingAlertPercent: null,
+          month: month.month.value,
+        ),
+      ).called(1);
+    });
+  });
+
+  // TAG-18 e TAG-20. O interruptor liga e desliga os dois campos, e campo
+  // desligado não conta na validação nem vai no corpo.
+  group('limite de gasto', () {
+    final comLimite = TagModel.fromJson(tagComLimiteJson);
+
+    AbstractControl<Object?> limite() =>
+        controller.form.control('spendingLimitCents');
+    AbstractControl<Object?> alerta() =>
+        controller.form.control('spendingAlertPercent');
+
+    setUp(() => controller.clearText());
+
+    test('nasce desligado, e o nome sozinho deixa o form válido', () {
+      controller.form.control('title').updateValue('Mercado');
+
+      expect(controller.hasLimit.value, isFalse);
+      expect(limite().disabled, isTrue);
+      expect(alerta().disabled, isTrue);
+      expect(controller.form.valid, isTrue);
+    });
+
+    test('ligado, exige o limite e sugere o alerta em 80%', () {
+      controller.form.control('title').updateValue('Mercado');
+
+      controller.setHasLimit = true;
+
+      expect(limite().enabled, isTrue);
+      expect(alerta().value, TagListController.defaultAlertPercent);
+      expect(controller.form.valid, isFalse);
+
+      limite().updateValue(50000);
+      expect(controller.form.valid, isTrue);
+    });
+
+    test('alerta fora de 1% a 99% deixa o form inválido', () {
+      controller.setHasLimit = true;
+
+      alerta().updateValue(100);
+
+      expect(alerta().invalid, isTrue);
+    });
+
+    test('cria com o limite e o alerta', () async {
+      controller.setHasLimit = true;
+      limite().updateValue(50000);
+
+      await criar('Lazer');
+
+      verify(
+        () => repository.create(
+          name: 'Lazer',
+          color: '#66BB6A',
+          spendingLimitCents: 50000,
+          spendingAlertPercent: 80,
+          month: month.month.value,
+        ),
+      ).called(1);
+    });
+
+    // Limite sem alerta é válido: avisa só ao passar (TAG-20).
+    test('alerta apagado vai nulo, e o limite vai sozinho', () async {
+      controller.setHasLimit = true;
+      limite().updateValue(50000);
+      alerta().updateValue(null);
+
+      await criar('Lazer');
+
+      verify(
+        () => repository.create(
+          name: 'Lazer',
+          color: '#66BB6A',
+          spendingLimitCents: 50000,
+          spendingAlertPercent: null,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
+    });
+
+    // O valor digitado fica no campo desligado, para voltar se religarem — mas
+    // não vai no corpo.
+    test('desligar depois de digitar manda os dois nulos', () async {
+      controller.setHasLimit = true;
+      limite().updateValue(50000);
+      controller.setHasLimit = false;
+
+      await criar('Lazer');
+
+      verify(
+        () => repository.create(
+          name: 'Lazer',
+          color: '#66BB6A',
+          spendingLimitCents: null,
+          spendingAlertPercent: null,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
+    });
+
+    test('abrir a edição de uma tag com limite liga e preenche', () {
+      controller.loadTag(comLimite);
+
+      expect(controller.hasLimit.value, isTrue);
+      expect(limite().enabled, isTrue);
+      expect(limite().value, 150000);
+      expect(alerta().value, 80);
+    });
+
+    test('tag com limite e sem alerta abre com o alerta vazio', () {
+      controller.loadTag(
+        TagModel.fromJson({...tagComLimiteJson, 'spendingAlertPercent': null}),
+      );
+
+      expect(alerta().value, isNull);
+    });
+
+    test('abrir a edição de uma tag sem limite deixa desligado', () {
+      controller.loadTag(TagModel.fromJson(tagListJson.first));
+
+      expect(controller.hasLimit.value, isFalse);
+      expect(limite().disabled, isTrue);
+      expect(alerta().value, TagListController.defaultAlertPercent);
+    });
+
+    // O diálogo chama `clearText` ao abrir para criar: o limite da tag editada
+    // antes não pode vir junto.
+    test('clearText desliga o limite e volta o alerta sugerido', () {
+      controller.loadTag(comLimite);
+
+      controller.clearText();
+
+      expect(controller.hasLimit.value, isFalse);
+      expect(limite().value, isNull);
+      expect(limite().disabled, isTrue);
+      expect(alerta().value, TagListController.defaultAlertPercent);
+    });
+
+    test('a edição troca o limite', () async {
+      controller.loadTag(comLimite);
+      limite().updateValue(200000);
+
+      await controller.update(comLimite.id);
+
+      verify(
+        () => repository.update(
+          comLimite.id,
+          name: 'Moradia',
+          color: '#4CAF50',
+          spendingLimitCents: 200000,
+          spendingAlertPercent: 80,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
+    });
+
+    // Substituição: desligar o interruptor na edição é como se tira o limite.
+    test('a edição com o interruptor desligado tira o limite', () async {
+      controller.loadTag(comLimite);
+      controller.setHasLimit = false;
+
+      await controller.update(comLimite.id);
+
+      verify(
+        () => repository.update(
+          comLimite.id,
+          name: 'Moradia',
+          color: '#4CAF50',
+          spendingLimitCents: null,
+          spendingAlertPercent: null,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
     });
   });
 }

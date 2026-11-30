@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:multiple_result/multiple_result.dart';
+import 'package:se_controle_ai/core/di/injector.dart';
 import 'package:se_controle_ai/core/errors/failure.dart';
+import 'package:se_controle_ai/core/theme/app_theme.dart';
+import 'package:se_controle_ai/core/utils/month_utils.dart';
+import 'package:se_controle_ai/data/models/tag_model.dart';
+import 'package:se_controle_ai/data/services/selected_month_service.dart';
 import 'package:se_controle_ai/features/tags/view/tag_list_page.dart';
 import 'package:se_controle_ai/features/tags/widgets/tag_tile_widget.dart';
 
 import '../../fixtures/mocks.dart';
+import '../../fixtures/tag_fixture.dart';
 import '../../fixtures/test_injector.dart';
 
 void main() {
@@ -43,7 +49,7 @@ void main() {
     testWidgets('busca a lista uma vez só', (tester) async {
       await pump(tester);
 
-      verify(() => repository.list()).called(1);
+      verify(() => repository.list(month: any(named: 'month'))).called(1);
     });
 
     testWidgets('diz quantos lançamentos usam cada tag', (tester) async {
@@ -96,7 +102,11 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(
-        () => repository.create(name: 'Mercado', color: '#66BB6A'),
+        () => repository.create(
+          name: 'Mercado',
+          color: '#66BB6A',
+          month: any(named: 'month'),
+        ),
       ).called(1);
     });
 
@@ -147,6 +157,7 @@ void main() {
         () => repository.create(
           name: any(named: 'name'),
           color: any(named: 'color'),
+          month: any(named: 'month'),
         ),
       );
     });
@@ -164,7 +175,11 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(
-        () => repository.create(name: 'Mercado', color: '#42A5F5'),
+        () => repository.create(
+          name: 'Mercado',
+          color: '#42A5F5',
+          month: any(named: 'month'),
+        ),
       ).called(1);
     });
 
@@ -211,7 +226,7 @@ void main() {
       // fecha o diálogo e o nome digitado continua no campo. Quem fecha de
       // verdade é coberto no teste de controller, que verifica o `pop()`.
       expect(find.widgetWithText(TagTile, 'Mercado'), findsOneWidget);
-      verify(() => repository.list()).called(1);
+      verify(() => repository.list(month: any(named: 'month'))).called(1);
     });
 
     testWidgets('cancelar não chama o backend', (tester) async {
@@ -226,6 +241,7 @@ void main() {
         () => repository.create(
           name: any(named: 'name'),
           color: any(named: 'color'),
+          month: any(named: 'month'),
         ),
       );
     });
@@ -314,15 +330,196 @@ void main() {
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
+      // A Moradia da fixture não tem limite, e a edição devolve o que ela tem.
       verify(
-        () => repository.update(any(), name: 'Casa', color: '#4CAF50'),
+        () => repository.update(
+          any(),
+          name: 'Casa',
+          color: '#4CAF50',
+          spendingLimitCents: null,
+          spendingAlertPercent: null,
+          month: any(named: 'month'),
+        ),
       ).called(1);
       verifyNever(
         () => repository.create(
           name: any(named: 'name'),
           color: any(named: 'color'),
+          month: any(named: 'month'),
         ),
       );
+    });
+  });
+
+  // TAG-21: a lista é a do mês selecionado, e o gasto de cada tag é o dele.
+  group('competência', () {
+    testWidgets('busca a lista do mês selecionado', (tester) async {
+      await pump(tester);
+
+      final month = getIt<SelectedMonthService>().month.value;
+      verify(() => repository.list(month: month)).called(1);
+    });
+
+    testWidgets('trocar o mês busca de novo, no mês novo', (tester) async {
+      await pump(tester);
+      final antes = getIt<SelectedMonthService>().month.value;
+
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      verify(() => repository.list(month: MonthUtils.next(antes))).called(1);
+    });
+  });
+
+  // TAG-18 a TAG-20 na linha da lista.
+  group('limite na lista', () {
+    /// A lista com uma tag só: a Moradia com limite de R$ 1.500,00 e alerta em
+    /// 80%, gastando [spentCents].
+    Future<void> pumpComLimite(
+      WidgetTester tester, {
+      required int spentCents,
+    }) async {
+      stubTagList(
+        repository,
+        result: Success([
+          TagModel.fromJson({...tagComLimiteJson, 'spentCents': spentCents}),
+        ]),
+      );
+      await pump(tester);
+    }
+
+    LinearProgressIndicator barra(WidgetTester tester) => tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+
+    ThemeData tema(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(TagTile)));
+
+    testWidgets('troca a contagem de uso por gasto e limite', (tester) async {
+      await pumpComLimite(tester, spentCents: 50000);
+
+      expect(find.text('R\$ 500,00 de R\$ 1.500,00'), findsOneWidget);
+      expect(find.text('12 lançamentos'), findsNothing);
+    });
+
+    testWidgets('abaixo do alerta, a barra é da cor da tag', (tester) async {
+      await pumpComLimite(tester, spentCents: 50000);
+
+      expect(barra(tester).color, const Color(0xFF4CAF50));
+      expect(barra(tester).value, closeTo(1 / 3, 0.001));
+    });
+
+    testWidgets('a partir do alerta, a barra fica em warning', (tester) async {
+      await pumpComLimite(tester, spentCents: 132000);
+
+      expect(barra(tester).color, tema(tester).appColors.warning);
+    });
+
+    testWidgets('no limite, a barra e o texto ficam em error', (tester) async {
+      await pumpComLimite(tester, spentCents: 160000);
+
+      expect(barra(tester).color, tema(tester).colorScheme.error);
+      expect(barra(tester).value, 1);
+      expect(
+        tester
+            .widget<Text>(find.text('R\$ 1.600,00 de R\$ 1.500,00'))
+            .style
+            ?.color,
+        tema(tester).colorScheme.error,
+      );
+    });
+
+    testWidgets('tag sem limite continua com a contagem', (tester) async {
+      await pump(tester);
+
+      expect(find.text('3 lançamentos'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+  });
+
+  group('limite no diálogo', () {
+    Future<void> abrirCriacao(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+    }
+
+    VoidCallback? botao(WidgetTester tester, String texto) => tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, texto))
+        .onPressed;
+
+    testWidgets('desligado, os campos de limite nem aparecem', (tester) async {
+      await pump(tester);
+      await abrirCriacao(tester);
+
+      expect(find.text('Definir limite'), findsOneWidget);
+      expect(find.text('Limite por mês'), findsNothing);
+      expect(find.text('Avisar a partir de (%)'), findsNothing);
+    });
+
+    testWidgets('ligado, pede o limite antes de liberar o Criar', (
+      tester,
+    ) async {
+      await pump(tester);
+      await abrirCriacao(tester);
+      await tester.enterText(find.byType(TextField), 'Mercado');
+      await tester.tap(find.byKey(const ValueKey('#66BB6A')));
+      await tester.pumpAndSettle();
+      expect(botao(tester, 'Criar'), isNotNull);
+
+      await tester.tap(find.text('Definir limite'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Limite por mês'), findsOneWidget);
+      expect(find.text('Avisar a partir de (%)'), findsOneWidget);
+      expect(botao(tester, 'Criar'), isNull);
+    });
+
+    testWidgets('cria com o limite e o alerta sugerido', (tester) async {
+      await pump(tester);
+      await abrirCriacao(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Nome'), 'Mercado');
+      await tester.tap(find.byKey(const ValueKey('#66BB6A')));
+      await tester.tap(find.text('Definir limite'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Limite por mês'),
+        '800,00',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Criar'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => repository.create(
+          name: 'Mercado',
+          color: '#66BB6A',
+          spendingLimitCents: 80000,
+          spendingAlertPercent: 80,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('a edição de uma tag com limite abre ligada e preenchida', (
+      tester,
+    ) async {
+      stubTagList(
+        repository,
+        result: Success([TagModel.fromJson(tagComLimiteJson)]),
+      );
+      await pump(tester);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+      expect(find.text('1.500,00'), findsOneWidget);
+      expect(find.text('80'), findsOneWidget);
     });
   });
 }

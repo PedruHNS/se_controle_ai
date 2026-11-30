@@ -625,8 +625,14 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Criar'));
       await tester.pumpAndSettle();
 
-      verify(() => tags.create(name: 'Mercado', color: Globals.pallete.first))
-          .called(1);
+      // O controller de tags manda o mês da tela (TAG-21).
+      verify(
+        () => tags.create(
+          name: 'Mercado',
+          color: Globals.pallete.first,
+          month: any(named: 'month'),
+        ),
+      ).called(1);
       expect(find.byType(AlertDialog), findsNothing);
       expect(
         find.descendant(

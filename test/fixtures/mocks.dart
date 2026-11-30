@@ -414,7 +414,7 @@ void stubTagList(
       .where((tag) => !tag.archived)
       .toList();
 
-  when(() => mock.list()).thenAnswer((_) async {
+  when(() => mock.list(month: any(named: 'month'))).thenAnswer((_) async {
     if (pendenteAte != null) await pendenteAte;
     return result ?? Success(ativas);
   });
@@ -436,13 +436,13 @@ void stubTagDelete(
 
 /// Stub de edição de tag.
 ///
-/// Devolve a tag como o `200` devolve: a mesma linha da fixture com o nome e a
-/// cor que foram mandados, e o `usageCount` intacto — editar rótulo não mexe em
-/// quantos lançamentos usam a tag. Um stub que devolvesse `usageCount: 0`
-/// esconderia a linha voltando da edição dizendo "sem uso".
+/// Devolve a tag como o `200` devolve: a mesma linha da fixture com o nome, a
+/// cor e o limite que foram mandados, e o `usageCount` intacto — editar rótulo
+/// não mexe em quantos lançamentos usam a tag. Um stub que devolvesse
+/// `usageCount: 0` esconderia a linha voltando da edição dizendo "sem uso".
 ///
-/// Sem `registerFallbackValue`: desde que a edição virou substituição, os dois
-/// parâmetros são `String`, e mocktail já sabe inventar um.
+/// Sem `registerFallbackValue`: desde que a edição virou substituição, os
+/// parâmetros são `String` e `int?`, e mocktail já sabe inventar um.
 void stubTagUpdate(
   MockTagRepository mock, {
   Result<TagModel, Failure>? result,
@@ -452,6 +452,9 @@ void stubTagUpdate(
       any(),
       name: any(named: 'name'),
       color: any(named: 'color'),
+      spendingLimitCents: any(named: 'spendingLimitCents'),
+      spendingAlertPercent: any(named: 'spendingAlertPercent'),
+      month: any(named: 'month'),
     ),
   ).thenAnswer((invocation) async {
     if (result != null) return result;
@@ -467,6 +470,10 @@ void stubTagUpdate(
         ...anterior,
         'name': invocation.namedArguments[const Symbol('name')],
         'color': invocation.namedArguments[const Symbol('color')],
+        'spendingLimitCents':
+            invocation.namedArguments[const Symbol('spendingLimitCents')],
+        'spendingAlertPercent':
+            invocation.namedArguments[const Symbol('spendingAlertPercent')],
       }),
     );
   });
@@ -485,6 +492,9 @@ void stubTagCreate(
     () => mock.create(
       name: any(named: 'name'),
       color: any(named: 'color'),
+      spendingLimitCents: any(named: 'spendingLimitCents'),
+      spendingAlertPercent: any(named: 'spendingAlertPercent'),
+      month: any(named: 'month'),
     ),
   ).thenAnswer(
     (_) async => result ?? Success(TagModel.fromJson(tagCriadaJson)),

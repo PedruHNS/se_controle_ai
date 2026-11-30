@@ -125,6 +125,9 @@ MockTagRepository setupTagTestInjector({MockTagRepository? mock}) {
     getIt.unregister<TagListController>();
   }
 
+  // A lista de tags segue o mês selecionado (TAG-21).
+  if (!getIt.isRegistered<SelectedMonthService>()) setupSelectedMonth();
+
   // A navegação como duplo: o `NavigationService` de verdade embrulha o
   // `appRouter`, que é único por processo — fechar um diálogo num teste mexeria
   // na pilha do teste seguinte.
@@ -145,6 +148,7 @@ MockTagRepository setupTagTestInjector({MockTagRepository? mock}) {
       () => TagListController(
         repository: getIt<TagRepository>(),
         nav: getIt<NavigationService>(),
+        selectedMonth: getIt<SelectedMonthService>(),
       ),
       dispose: (controller) => controller.dispose(),
     );

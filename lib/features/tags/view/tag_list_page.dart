@@ -7,6 +7,7 @@ import '../../../core/di/injector.dart';
 import '../../../core/shared/view_state.dart';
 import '../../../core/shared/widgets/empty_state_widget.dart';
 import '../../../core/shared/widgets/failure_card_widget.dart';
+import '../../../core/shared/widgets/month_selector_widget.dart';
 import '../../../data/models/tag_model.dart';
 import '../controller/tag_list_controller.dart';
 
@@ -52,38 +53,48 @@ class _TagListPageState extends State<TagListPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Tags'), centerTitle: true),
 
-      body: SignalBuilder(
-        builder: (context) {
-          final state = _controller.state.value;
-          return switch (state) {
-            Loading() => ListView.separated(
-              padding: .all(24),
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemCount: 6,
-              itemBuilder: (_, _) => Skeletonizer(child: TagTile.esqueleto()),
-            ),
-            Failed(failure: final failure) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FailureCardWidget(
-                  failure: failure,
-                  onRetry: () => _controller.refresh(),
-                ),
-              ),
-            ),
-            Loaded(data: final tags) => _TagList(
-              tags: tags,
-              onRefresh: _controller.refresh,
-              onEdit: (tag) {
-                showDialog(
-                  context: context,
-                  builder: (context) => CreateTagDialogWidget(tag: tag),
-                );
+      // O gasto de cada tag é o do mês selecionado (TAG-21), e o controller
+      // busca de novo quando ele muda.
+      body: Column(
+        children: [
+          const MonthSelectorWidget(),
+          Expanded(
+            child: SignalBuilder(
+              builder: (context) {
+                final state = _controller.state.value;
+                return switch (state) {
+                  Loading() => ListView.separated(
+                    padding: .all(24),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemCount: 6,
+                    itemBuilder: (_, _) =>
+                        Skeletonizer(child: TagTile.esqueleto()),
+                  ),
+                  Failed(failure: final failure) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FailureCardWidget(
+                        failure: failure,
+                        onRetry: () => _controller.refresh(),
+                      ),
+                    ),
+                  ),
+                  Loaded(data: final tags) => _TagList(
+                    tags: tags,
+                    onRefresh: _controller.refresh,
+                    onEdit: (tag) {
+                      showDialog(
+                        context: context,
+                        builder: (context) => CreateTagDialogWidget(tag: tag),
+                      );
+                    },
+                    onDelete: _onDelete,
+                  ),
+                };
               },
-              onDelete: _onDelete,
             ),
-          };
-        },
+          ),
+        ],
       ),
 
       floatingActionButton: SignalBuilder(

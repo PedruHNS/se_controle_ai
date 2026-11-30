@@ -156,11 +156,12 @@ void main() {
 
       expect(controller.form.control('tagId').value, criadaTagId);
       expect(controller.tags.value.map((t) => t.id), contains(criadaTagId));
-      verifyNever(() => tags.list());
+      verifyNever(() => tags.list(month: any(named: 'month')));
       verifyNever(
         () => tags.create(
           name: any(named: 'name'),
           color: any(named: 'color'),
+          month: any(named: 'month'),
         ),
       );
     });

@@ -58,3 +58,17 @@ const tagCriadaJson = <String, dynamic>{
 
 /// A tag que o `create` do mock devolve.
 const criadaTagId = 'c4f8d1b6-5e0a-4c7f-9b32-8a1d6e40f275';
+
+/// Um item de `GET /tags?month=2026-10` com limite (TAG-18 a TAG-21): R$ 1.320
+/// gastos de R$ 1.500, com alerta em 80% — já passou do alerta, e ainda não
+/// do limite.
+const tagComLimiteJson = <String, dynamic>{
+  'id': '1519d248-272f-407c-9853-87fcfb7ff789',
+  'name': 'Moradia',
+  'color': '#4CAF50',
+  'archived': false,
+  'usageCount': 12,
+  'spendingLimitCents': 150000,
+  'spendingAlertPercent': 80,
+  'spentCents': 132000,
+};

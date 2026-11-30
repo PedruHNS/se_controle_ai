@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:se_controle_ai/core/theme/app_theme.dart';
+import 'package:se_controle_ai/core/utils/money_utils.dart';
+import 'package:se_controle_ai/core/utils/tag_limit_utils.dart';
 import 'package:se_controle_ai/data/models/tag_model.dart';
 import 'package:se_controle_ai/core/utils/tag_color_utils.dart';
 
@@ -31,6 +33,8 @@ class TagTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final limit = tag.spendingLimitCents;
+    final spent = tag.spentCents;
 
     return Container(
       padding: .all(12),
@@ -57,12 +61,17 @@ class TagTile extends StatelessWidget {
               crossAxisAlignment: .start,
               children: [
                 Text(tag.name, overflow: .ellipsis),
-                Text(
-                  _countUser(tag.usageCount),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                // Com limite, o que importa é quanto já foi no mês (TAG-21); a
+                // contagem de uso continua valendo para o aviso de exclusão.
+                if (limit != null && spent != null)
+                  _LimitUsage(tag: tag, limitCents: limit, spentCents: spent)
+                else
+                  Text(
+                    _countUser(tag.usageCount),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -70,6 +79,62 @@ class TagTile extends StatelessWidget {
           _MenuDeAcoes(tag: tag, onEdit: onEdit, onDelete: onDelete),
         ],
       ),
+    );
+  }
+}
+
+/// "R$ 1.320,00 de R$ 1.500,00" e a barra. Na cor da tag até o alerta, no
+/// `warning` a partir dele e no `error` ao chegar ao limite.
+class _LimitUsage extends StatelessWidget {
+  const _LimitUsage({
+    required this.tag,
+    required this.limitCents,
+    required this.spentCents,
+  });
+
+  final TagModel tag;
+  final int limitCents;
+  final int spentCents;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = TagLimitUtils.status(
+      spentCents: spentCents,
+      limitCents: limitCents,
+      alertPercent: tag.spendingAlertPercent,
+    );
+    final color = switch (status) {
+      TagLimitStatus.under => TagColorUtils.parse(tag.color),
+      TagLimitStatus.near => theme.appColors.warning,
+      TagLimitStatus.over => theme.colorScheme.error,
+    };
+
+    return Column(
+      crossAxisAlignment: .start,
+      spacing: 6,
+      children: [
+        Text(
+          '${MoneyUtils.format(spentCents)} de ${MoneyUtils.format(limitCents)}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: status == TagLimitStatus.under
+                ? theme.colorScheme.onSurfaceVariant
+                : color,
+          ),
+        ),
+        ClipRRect(
+          borderRadius: .circular(4),
+          child: LinearProgressIndicator(
+            value: TagLimitUtils.progress(
+              spentCents: spentCents,
+              limitCents: limitCents,
+            ),
+            minHeight: 6,
+            color: color,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          ),
+        ),
+      ],
     );
   }
 }

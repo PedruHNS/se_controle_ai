@@ -58,6 +58,7 @@ void _registerControllers() {
     () => TagListController(
       repository: getIt<TagRepository>(),
       nav: getIt<NavigationService>(),
+      selectedMonth: getIt<SelectedMonthService>(),
     ),
     dispose: (e) => e.dispose(),
   );
