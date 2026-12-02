@@ -53,3 +53,6 @@ app.*.map.json
 # por que os `.example` continuam entrando.
 /env/dev.json
 /env/prod.json
+
+# FVM Version Cache
+.fvm/
